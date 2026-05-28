@@ -1,6 +1,6 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 16
-VisualStudioVersion = 16.0.30011.22
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36811.4 d17.14
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Misc", "Misc", "{FAAD5B1C-1217-48D6-B1EF-7CAC0440D6A4}"
 	ProjectSection(SolutionItems) = preProject
@@ -45,6 +45,10 @@ Global
 		{90D874F2-486E-477E-93A9-FFA6FC92A2F4}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{90D874F2-486E-477E-93A9-FFA6FC92A2F4}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{90D874F2-486E-477E-93A9-FFA6FC92A2F4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E0D91E5D-0D4F-4947-BC81-14AE5D50086A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E0D91E5D-0D4F-4947-BC81-14AE5D50086A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E0D91E5D-0D4F-4947-BC81-14AE5D50086A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E0D91E5D-0D4F-4947-BC81-14AE5D50086A}.Release|Any CPU.Build.0 = Release|Any CPU
 		{8F34D487-2FAA-4B4B-9099-D027579A74E1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{8F34D487-2FAA-4B4B-9099-D027579A74E1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{8F34D487-2FAA-4B4B-9099-D027579A74E1}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -61,10 +65,6 @@ Global
 		{F255833A-8391-4B7B-9CC3-E8E4059BF219}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F255833A-8391-4B7B-9CC3-E8E4059BF219}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F255833A-8391-4B7B-9CC3-E8E4059BF219}.Release|Any CPU.Build.0 = Release|Any CPU
-		{E0D91E5D-0D4F-4947-BC81-14AE5D50086A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{E0D91E5D-0D4F-4947-BC81-14AE5D50086A}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{E0D91E5D-0D4F-4947-BC81-14AE5D50086A}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{E0D91E5D-0D4F-4947-BC81-14AE5D50086A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -81,5 +81,13 @@ Global
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {D51F43F6-C27F-40EE-A4F2-CA21506D9B97}
+	EndGlobalSection
+	GlobalSection(SharedMSBuildProjectFiles) = preSolution
+		src\GraphShape.CommonInternals\GraphShape.CommonInternals.projitems*{90d874f2-486e-477e-93a9-ffa6fc92a2f4}*SharedItemsImports = 5
+		src\GraphShape.CommonInternals\GraphShape.CommonInternals.projitems*{9c59c516-fca0-4fcf-ae11-e20f0f1b1949}*SharedItemsImports = 5
+		src\GraphShape.CommonInternals\GraphShape.CommonInternals.projitems*{c32cdaaa-e963-4638-bd38-a621b2078083}*SharedItemsImports = 5
+		src\GraphShape.CommonInternals\GraphShape.CommonInternals.projitems*{ce984360-54f0-406f-b8a9-e75897daed3b}*SharedItemsImports = 13
+		src\GraphShape.CommonInternals\GraphShape.CommonInternals.projitems*{e0d91e5d-0d4f-4947-bc81-14ae5d50086a}*SharedItemsImports = 5
+		src\GraphShape.CommonInternals\GraphShape.CommonInternals.projitems*{f255833a-8391-4b7b-9cc3-e8e4059bf219}*SharedItemsImports = 5
 	EndGlobalSection
 EndGlobal
