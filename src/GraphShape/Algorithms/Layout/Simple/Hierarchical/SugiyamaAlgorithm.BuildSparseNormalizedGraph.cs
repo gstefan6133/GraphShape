@@ -115,6 +115,22 @@ namespace GraphShape.Algorithms.Layout
                     if (_graph.OutDegree(vertex) == 0)
                         continue;
 
+                    // Never move direct children of a layer-0 ordering source (e.g. the
+                    // invisible vertex that fans out to all user-defined root strands).
+                    // All such vertices must stay in layer 1 so they are rendered at the
+                    // same visual depth, regardless of how deep their first real successor is.
+                    bool hasLayer0Parent = false;
+                    foreach (SugiEdge inEdge in _graph.InEdges(vertex))
+                    {
+                        if (inEdge.Source.LayerIndex == 0)
+                        {
+                            hasLayer0Parent = true;
+                            break;
+                        }
+                    }
+                    if (hasLayer0Parent)
+                        continue;
+
                     // Put the vertex above the descendant on the highest layer
                     int newLayerIndex = _graph.OutEdges(vertex).Min(edge => edge.Target.LayerIndex - 1);
 

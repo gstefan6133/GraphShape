@@ -333,7 +333,30 @@ namespace GraphShape.Algorithms.Layout
                     ThrowIfCancellationRequested();
 
                     SugiVertex otherVertex = edge.GetOtherVertex(vertex);
-                    vertex.MeasuredPosition += otherVertex.Position;
+
+                    // Forward sweep only: for children of a layer-0 ordering source (e.g. an
+                    // invisible vertex that fans out to all user-defined root strands), add a
+                    // fractional offset derived from this edge's position in the parent's
+                    // out-edge list.  This gives every sibling a unique MeasuredPosition that
+                    // mirrors the intended strand order so the permutation optimizer cannot
+                    // freely reorder them.
+                    double offset = 0.0;
+                    if (straightSweep && otherVertex.LayerIndex == 0)
+                    {
+                        IEnumerable<SugiEdge> sourceEdges = _graph.OutEdges(otherVertex);
+                        int edgeIndex = -1;
+                        int totalSourceEdges = 0;
+                        foreach (SugiEdge sourceEdge in sourceEdges)
+                        {
+                            if (edgeIndex < 0 && sourceEdge == edge)
+                                edgeIndex = totalSourceEdges;
+                            totalSourceEdges++;
+                        }
+                        if (totalSourceEdges > 1)
+                            offset = (double)(edgeIndex >= 0 ? edgeIndex : 0) / totalSourceEdges;
+                    }
+
+                    vertex.MeasuredPosition += otherVertex.Position + offset;
                     ++count;
                 }
 
@@ -345,6 +368,46 @@ namespace GraphShape.Algorithms.Layout
                 {
                     vertex.MeasuredPosition = oldMeasuredPosition;
                     vertex.DoNotOptimize = true;
+                }
+
+                // Back sweep only: if this vertex is a direct child of a layer-0 ordering
+                // source, override the barycentric MeasuredPosition with the integer edge
+                // index of the parent→vertex edge in the parent's out-edge list.
+                //
+                // Using the INTEGER index (not a fractional value) is critical: in the back
+                // sweep the alternating layer carries segment containers whose positions are
+                // in the same integer scale as normal vertex positions.  Fractional values
+                // (0..1) would place all strand roots before every container, breaking the
+                // alternating-layer structure.  Integer indices (0..N-1) stay in the same
+                // scale and interleave correctly.
+                //
+                // This prevents a cascade of back-sweep reorderings from deeper layers
+                // bubbling up to layer 1 and disrupting the user-defined strand order.
+                if (!straightSweep)
+                {
+                    foreach (SugiEdge inEdge in _graph.InEdges(vertex))
+                    {
+                        SugiVertex parentVertex = inEdge.Source;
+                        if (parentVertex.LayerIndex != 0)
+                            continue;
+
+                        int edgeIndex = 0;
+                        int totalEdges = 0;
+                        foreach (SugiEdge parentEdge in _graph.OutEdges(parentVertex))
+                        {
+                            if (parentEdge.Target == vertex)
+                                edgeIndex = totalEdges;
+                            totalEdges++;
+                        }
+
+                        if (totalEdges > 1)
+                        {
+                            vertex.MeasuredPosition = edgeIndex; // integer, same scale as layer positions
+                            vertex.DoNotOptimize = false;
+                        }
+
+                        break; // a vertex has at most one layer-0 parent
+                    }
                 }
             }
         }

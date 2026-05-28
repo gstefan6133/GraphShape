@@ -85,8 +85,11 @@ namespace GraphShape.Algorithms
             // Initializing the sources
             IList<TVertex> sources = GetSources(_tmpGraph.Vertices);
 
-            // Initializing the candidates (candidate for 'source' of the next layer)
-            var newSources = new HashSet<TVertex>();
+            // Use a List instead of HashSet to preserve the insertion order of new sources.
+            // This ensures that when multiple vertices become available at the same time
+            // (e.g. after removing an invisible starting vertex), their relative order
+            // reflects the out-edge order of the removed vertex.
+            var newSources = new List<TVertex>();
 
             for (LayerCount = 0; sources.Count != 0; ++LayerCount)
             {
@@ -103,7 +106,8 @@ namespace GraphShape.Algorithms
                     // Check if any of the neighbors became a source
                     foreach (TVertex neighbor in outNeighbors.Where(neighbor => _tmpGraph.IsInEdgesEmpty(neighbor)))
                     {
-                        newSources.Add(neighbor);
+                        if (!newSources.Contains(neighbor))
+                            newSources.Add(neighbor);
                     }
                 }
 
@@ -112,8 +116,8 @@ namespace GraphShape.Algorithms
                 OnLayerFinished(new LayeredTopologicalSortEventArgs(LayerCount, sources));
 
                 // Prepare for the next layer
-                sources = newSources.ToList();
-                newSources = new HashSet<TVertex>();
+                sources = newSources;
+                newSources = new List<TVertex>();
             }
 
             // If the graph is not empty, it's a problem
