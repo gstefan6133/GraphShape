@@ -49,6 +49,20 @@ namespace GraphShape.Algorithms.Layout
         private readonly IList<IList<SugiVertex>> _layers = new List<IList<SugiVertex>>();
 
         /// <summary>
+        /// Maps each vertex to the index of its root strand (0-based), as determined by the
+        /// edge order of the layer-0 ordering source.  Only populated when a layer-0 vertex
+        /// has two or more out-edges.  Propagated to unambiguous descendants via BFS.
+        /// </summary>
+        [NotNull]
+        private readonly IDictionary<SugiVertex, int> _strandIndex = new Dictionary<SugiVertex, int>();
+
+        /// <summary>
+        /// Total number of strands controlled by the layer-0 ordering source (== max out-degree
+        /// of any ordering vertex in layer 0).  0 when strand ordering is not active.
+        /// </summary>
+        private int _strandTotal;
+
+        /// <summary>
         /// Initializes a new instance of the <see cref="SugiyamaLayoutAlgorithm{TVertex,TEdge,TGraph}"/> class.
         /// </summary>
         /// <param name="visitedGraph">Graph to layout.</param>

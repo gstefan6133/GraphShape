@@ -370,44 +370,23 @@ namespace GraphShape.Algorithms.Layout
                     vertex.DoNotOptimize = true;
                 }
 
-                // Back sweep only: if this vertex is a direct child of a layer-0 ordering
-                // source, override the barycentric MeasuredPosition with the integer edge
-                // index of the parent→vertex edge in the parent's out-edge list.
+                // Back sweep only: if this vertex belongs to a known strand (precomputed in
+                // _strandIndex), override the barycentric MeasuredPosition with the integer
+                // strand index.
                 //
-                // Using the INTEGER index (not a fractional value) is critical: in the back
-                // sweep the alternating layer carries segment containers whose positions are
-                // in the same integer scale as normal vertex positions.  Fractional values
-                // (0..1) would place all strand roots before every container, breaking the
-                // alternating-layer structure.  Integer indices (0..N-1) stay in the same
-                // scale and interleave correctly.
+                // Using the INTEGER index is critical: in the back sweep the alternating layer
+                // carries segment containers whose positions are in the same integer scale as
+                // normal vertex positions.  Fractional values (0..1) would place all strand
+                // roots before every container, breaking the alternating-layer structure.
+                // Integer indices (0..N-1) stay in the same scale and interleave correctly.
                 //
-                // This prevents a cascade of back-sweep reorderings from deeper layers
-                // bubbling up to layer 1 and disrupting the user-defined strand order.
-                if (!straightSweep)
+                // Applying this to ALL strand-indexed vertices (not just direct children of
+                // the layer-0 ordering source) prevents deeper-layer back-sweep reorderings
+                // from cascading upward and disrupting the user-defined strand order.
+                if (!straightSweep && _strandIndex.TryGetValue(vertex, out int strandIdx) && _strandTotal > 1)
                 {
-                    foreach (SugiEdge inEdge in _graph.InEdges(vertex))
-                    {
-                        SugiVertex parentVertex = inEdge.Source;
-                        if (parentVertex.LayerIndex != 0)
-                            continue;
-
-                        int edgeIndex = 0;
-                        int totalEdges = 0;
-                        foreach (SugiEdge parentEdge in _graph.OutEdges(parentVertex))
-                        {
-                            if (parentEdge.Target == vertex)
-                                edgeIndex = totalEdges;
-                            totalEdges++;
-                        }
-
-                        if (totalEdges > 1)
-                        {
-                            vertex.MeasuredPosition = edgeIndex; // integer, same scale as layer positions
-                            vertex.DoNotOptimize = false;
-                        }
-
-                        break; // a vertex has at most one layer-0 parent
-                    }
+                    vertex.MeasuredPosition = strandIdx; // integer, same scale as layer positions
+                    vertex.DoNotOptimize = false;
                 }
             }
         }
