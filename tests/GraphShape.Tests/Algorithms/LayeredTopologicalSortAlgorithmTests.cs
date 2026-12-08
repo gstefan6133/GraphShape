@@ -99,7 +99,7 @@ namespace GraphShape.Tests.Algorithms
             var algorithm = new LayeredTopologicalSortAlgorithm<string, Edge<string>>(graph);
             int layerFinished = 0;
             var verticesPerLayer = new[] { new[] { vertices[0] }, new[] { vertices[1] }, new[] { vertices[2] } };
-            var verticesPerLayerStack = new Stack<string[]>(verticesPerLayer.Reverse());
+            var verticesPerLayerStack = new Stack<string[]>(Enumerable.Reverse(verticesPerLayer));
             algorithm.LayerFinished += (sender, args) =>
             {
                 Assert.AreEqual(layerFinished, args.LayerIndex);
@@ -137,7 +137,7 @@ namespace GraphShape.Tests.Algorithms
                 new[] { vertices[1] },
                 new[] { vertices[2] }
             };
-            var verticesPerLayerStack = new Stack<string[]>(verticesPerLayer.Reverse());
+            var verticesPerLayerStack = new Stack<string[]>(Enumerable.Reverse(verticesPerLayer));
             algorithm.LayerFinished += (sender, args) =>
             {
                 Assert.AreEqual(layerFinished, args.LayerIndex);

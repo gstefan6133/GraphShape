@@ -11,9 +11,10 @@
     <AssemblyName>GraphShape.Controls</AssemblyName>
 
     <!-- Overridden by CI -->
-    <Version>1.3.1</Version>
-    <AssemblyVersion>1.3.1.0</AssemblyVersion>
-    <FileVersion>1.3.1.0</FileVersion>
+    <Version>1.3.2</Version>
+    <!-- AssemblyVersion and FileVersion derive from Version so they can never diverge. -->
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(Version).0</FileVersion>
 
     <Copyright>Copyright © 2019</Copyright>
     <Description>GraphShape is a .NET graph layout framework based on Graph#.
@@ -32,8 +33,8 @@ Supports Source Link</Description>
 
     <IsPackable>true</IsPackable>
     <PackageId>GraphShape.Controls</PackageId>
-    <PackageReleaseNotes>➟ Release 1.3.1
-- Update dependency on GraphShape core to 1.3.1 (stable Sugiyama strand ordering).</PackageReleaseNotes>
+    <PackageReleaseNotes>➟ Release 1.3.2
+- Update dependency on GraphShape core to 1.3.2 (crossing-priority, deterministic multi-start Sugiyama layout).</PackageReleaseNotes>
     <PackageTags>GraphSharp GraphShape Graph Layout Algorithm C# WPF Controls</PackageTags>
   </PropertyGroup>
 
@@ -62,7 +63,7 @@ Supports Source Link</Description>
   <!-- Dependencies -->
   <!-- GraphShape reference -->
   <ItemGroup Condition="$(UseGraphShapeCoreNuget)">
-    <PackageReference Include="GraphShape" Version="1.3.1" />
+    <PackageReference Include="GraphShape" Version="1.3.2" />
   </ItemGroup>
   <ItemGroup Condition="!$(UseGraphShapeCoreNuget)">
     <ProjectReference Include="..\GraphShape\GraphShape.csproj" />

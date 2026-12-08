@@ -71,80 +71,11 @@ namespace GraphShape.Algorithms.Layout
         private void BuildSparseNormalizedGraph()
         {
             CreateInitialLayering();
-            ComputeStrandIndices();
             if (Parameters.OptimizeWidth)
             {
                 DoWidthAndHeightOptimization();
             }
             CreateDummyVerticesAndSegments();
-        }
-
-        /// <summary>
-        /// Precomputes a strand index for each vertex reachable from a layer-0 ordering
-        /// source (a layer-0 vertex with 2+ out-edges).  The index equals the position of
-        /// the vertex's root-layer edge in the ordering source's out-edge list.
-        /// Propagation is via BFS and only follows edges where ALL predecessors of the
-        /// target vertex belong to the same strand.
-        /// </summary>
-        private void ComputeStrandIndices()
-        {
-            _strandIndex.Clear();
-            _strandTotal = 0;
-
-            if (_layers.Count < 2)
-                return;
-
-            foreach (SugiVertex orderingVertex in _layers[0])
-            {
-                int outDegree = _graph.OutDegree(orderingVertex);
-                if (outDegree < 2)
-                    continue; // not an ordering source
-
-                int idx = 0;
-                foreach (SugiEdge edge in _graph.OutEdges(orderingVertex))
-                {
-                    if (!_strandIndex.ContainsKey(edge.Target))
-                        _strandIndex[edge.Target] = idx;
-                    idx++;
-                }
-                _strandTotal = Math.Max(_strandTotal, idx);
-            }
-
-            if (_strandTotal <= 1)
-                return;
-
-            // BFS: propagate strand index to descendants with unambiguous single-strand parentage
-            var queue = new Queue<SugiVertex>();
-            foreach (SugiVertex v in _strandIndex.Keys)
-                queue.Enqueue(v);
-
-            while (queue.Count > 0)
-            {
-                SugiVertex u = queue.Dequeue();
-                int si = _strandIndex[u];
-                foreach (SugiEdge edge in _graph.OutEdges(u))
-                {
-                    SugiVertex w = edge.Target;
-                    if (_strandIndex.ContainsKey(w))
-                        continue;
-
-                    bool allSameStrand = true;
-                    foreach (SugiEdge inEdge in _graph.InEdges(w))
-                    {
-                        if (!_strandIndex.TryGetValue(inEdge.Source, out int parentSi) || parentSi != si)
-                        {
-                            allSameStrand = false;
-                            break;
-                        }
-                    }
-
-                    if (allSameStrand)
-                    {
-                        _strandIndex[w] = si;
-                        queue.Enqueue(w);
-                    }
-                }
-            }
         }
 
         private void CreateInitialLayering()

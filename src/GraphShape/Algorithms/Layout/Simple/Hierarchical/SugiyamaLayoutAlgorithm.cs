@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using QuikGraph;
 using GraphShape.Algorithms.EdgeRouting;
@@ -49,18 +50,32 @@ namespace GraphShape.Algorithms.Layout
         private readonly IList<IList<SugiVertex>> _layers = new List<IList<SugiVertex>>();
 
         /// <summary>
-        /// Maps each vertex to the index of its root strand (0-based), as determined by the
-        /// edge order of the layer-0 ordering source.  Only populated when a layer-0 vertex
-        /// has two or more out-edges.  Propagated to unambiguous descendants via BFS.
+        /// Fixed default seed used for the crossing-minimization tie-breaking so that the layout
+        /// is reproducible across runs. Callers may still override <see cref="ParameterizedLayoutAlgorithmBase{TVertex,TEdge,TGraph,TParameters}.Rand"/>
+        /// explicitly (e.g. in tests) to inject their own random source.
         /// </summary>
-        [NotNull]
-        private readonly IDictionary<SugiVertex, int> _strandIndex = new Dictionary<SugiVertex, int>();
+        private const int DefaultRandomSeed = 12345;
 
         /// <summary>
-        /// Total number of strands controlled by the layer-0 ordering source (== max out-degree
-        /// of any ordering vertex in layer 0).  0 when strand ordering is not active.
+        /// Deterministic seeds used by the multi-start crossing minimization. The crossing-
+        /// minimization heuristic is seed-sensitive and can get stuck in a poor local optimum
+        /// for denser graphs; running it with a few fixed seeds and keeping the arrangement with
+        /// the fewest crossings yields a much better AND fully reproducible result.
         /// </summary>
-        private int _strandTotal;
+        [NotNull]
+        private static readonly int[] MultiStartSeeds = { 0, 1, 2, 3, 4, 5, 6, 7 };
+
+        /// <summary>
+        /// True for the temporary child instances spawned by the multi-start driver (prevents
+        /// infinite recursion: a child performs a single plain layout run).
+        /// </summary>
+        private bool _isMultiStartChild;
+
+        /// <summary>
+        /// Internal crossing count of the final arrangement (set by crossing minimization),
+        /// used to compare multi-start candidates.
+        /// </summary>
+        private int _lastCrossingCount = int.MaxValue;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="SugiyamaLayoutAlgorithm{TVertex,TEdge,TGraph}"/> class.
@@ -106,6 +121,10 @@ namespace GraphShape.Algorithms.Layout
             : base(visitedGraph, verticesPositions, parameters)
         {
             _verticesSizes = verticesSizes;
+
+            // Default to a fixed seed so the layout is deterministic across runs.
+            // Callers may override Rand afterwards to inject their own random source.
+            Rand = new Random(DefaultRandomSeed);
         }
 
         /// <summary>
@@ -156,6 +175,20 @@ namespace GraphShape.Algorithms.Layout
 
             void RunSugiyama()
             {
+                // The crossing-minimization heuristic is seed-sensitive. For a deterministic AND
+                // high-quality result, run the layout with several fixed seeds and keep the one
+                // with the fewest crossings. Child instances run a single plain layout.
+                if (!_isMultiStartChild && VisitedGraph.EdgeCount > 0)
+                {
+                    RunMultiStartSugiyama();
+                    return;
+                }
+
+                RunSingleSugiyama();
+            }
+
+            void RunSingleSugiyama()
+            {
                 CopyToWorkingGraph();
 
                 // First step
@@ -172,6 +205,45 @@ namespace GraphShape.Algorithms.Layout
                     DoCrossingMinimizations();
                     CalculatePositions();
                 }
+            }
+
+            void RunMultiStartSugiyama()
+            {
+                SugiyamaLayoutAlgorithm<TVertex, TEdge, TGraph> best = null;
+                int bestCrossings = int.MaxValue;
+
+                foreach (int seed in MultiStartSeeds)
+                {
+                    var candidate = new SugiyamaLayoutAlgorithm<TVertex, TEdge, TGraph>(
+                        VisitedGraph,
+                        _verticesSizes,
+                        Parameters)
+                    {
+                        _isMultiStartChild = true
+                    };
+                    candidate.Rand = new Random(seed);
+                    candidate.Compute();
+
+                    if (candidate._lastCrossingCount < bestCrossings)
+                    {
+                        bestCrossings = candidate._lastCrossingCount;
+                        best = candidate;
+                        if (bestCrossings == 0)
+                            break;
+                    }
+                }
+
+                if (best is null)
+                    return;
+
+                // Adopt the best candidate's result.
+                VerticesPositions.Clear();
+                foreach (KeyValuePair<TVertex, Point> pair in best.VerticesPositions)
+                    VerticesPositions[pair.Key] = pair.Value;
+
+                EdgeRoutes.Clear();
+                foreach (KeyValuePair<TEdge, Point[]> pair in best.EdgeRoutes)
+                    EdgeRoutes[pair.Key] = pair.Value;
             }
 
             #endregion

@@ -79,6 +79,10 @@ namespace GraphShape.Algorithms.Layout
                      && (phase2IterationLeft > 0
                          || wasPhase2
                          || phase1IterationLeft > 0 && crossings < prevCrossings && changed));
+
+            // Remember the internal crossing count of the final arrangement so that the
+            // multi-start driver can pick the best of several deterministic seeds.
+            _lastCrossingCount = crossings;
         }
 
         /// <summary>
@@ -334,12 +338,12 @@ namespace GraphShape.Algorithms.Layout
 
                     SugiVertex otherVertex = edge.GetOtherVertex(vertex);
 
-                    // Forward sweep only: for children of a layer-0 ordering source (e.g. an
-                    // invisible vertex that fans out to all user-defined root strands), add a
-                    // fractional offset derived from this edge's position in the parent's
-                    // out-edge list.  This gives every sibling a unique MeasuredPosition that
-                    // mirrors the intended strand order so the permutation optimizer cannot
-                    // freely reorder them.
+                    // Forward sweep only: for children of a layer-0 ordering source (an invisible
+                    // vertex that fans out to the independent root strands), add a small fractional
+                    // offset derived from this edge's position in the parent's out-edge list.
+                    // This gives the sibling strands a stable, deterministic start order (the
+                    // ordering-vertex order) that acts ONLY as a tie-breaker: crossing
+                    // minimization may still reorder strands when that reduces crossings.
                     double offset = 0.0;
                     if (straightSweep && otherVertex.LayerIndex == 0)
                     {
@@ -368,25 +372,6 @@ namespace GraphShape.Algorithms.Layout
                 {
                     vertex.MeasuredPosition = oldMeasuredPosition;
                     vertex.DoNotOptimize = true;
-                }
-
-                // Back sweep only: if this vertex belongs to a known strand (precomputed in
-                // _strandIndex), override the barycentric MeasuredPosition with the integer
-                // strand index.
-                //
-                // Using the INTEGER index is critical: in the back sweep the alternating layer
-                // carries segment containers whose positions are in the same integer scale as
-                // normal vertex positions.  Fractional values (0..1) would place all strand
-                // roots before every container, breaking the alternating-layer structure.
-                // Integer indices (0..N-1) stay in the same scale and interleave correctly.
-                //
-                // Applying this to ALL strand-indexed vertices (not just direct children of
-                // the layer-0 ordering source) prevents deeper-layer back-sweep reorderings
-                // from cascading upward and disrupting the user-defined strand order.
-                if (!straightSweep && _strandIndex.TryGetValue(vertex, out int strandIdx) && _strandTotal > 1)
-                {
-                    vertex.MeasuredPosition = strandIdx; // integer, same scale as layer positions
-                    vertex.DoNotOptimize = false;
                 }
             }
         }

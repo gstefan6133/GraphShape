@@ -10,9 +10,10 @@
     <AssemblyName>GraphShape</AssemblyName>
 
     <!-- Overridden by CI -->
-    <Version>1.3.1</Version>
-    <AssemblyVersion>1.3.1.0</AssemblyVersion>
-    <FileVersion>1.3.1.0</FileVersion>
+    <Version>1.3.2</Version>
+    <!-- AssemblyVersion and FileVersion derive from Version so they can never diverge. -->
+    <AssemblyVersion>$(Version).0</AssemblyVersion>
+    <FileVersion>$(Version).0</FileVersion>
 
     <Copyright>Copyright © 2019</Copyright>
     <Description>GraphShape is a .NET graph layout framework based on Graph#.
@@ -30,19 +31,29 @@ Supports Source Link</Description>
 
     <IsPackable>true</IsPackable>
     <PackageId>GraphShape</PackageId>
-    <PackageReleaseNotes>➟ Release 1.3.1
+    <PackageReleaseNotes>➟ Release 1.3.2
 Fixes:
-- Make Sugiyama strand ordering fully stable across re-layouts. Previously the
-  order of independent root strands (controlled by an invisible layer-0 ordering
-  vertex) could differ between runs and, on the first layout, deeper strand
-  members could be pulled to the wrong vertical position.
-  * Strand indices are now precomputed once per layout: every vertex reachable
-    from a layer-0 ordering source on an unambiguous single-strand path is
-    tagged with its strand's index (BFS propagation).
-  * The back-sweep positional override now pins ALL strand-indexed vertices to
-    their integer strand index (not just the direct children of the ordering
-    source), so deeper-layer back sweeps can no longer cascade upward and
-    reorder strands.
+- Sugiyama strand ordering now prioritizes crossing avoidance and is fully
+  deterministic. The previous approach pinned each strand to the ordering
+  vertex's fixed order, which forced an avoidable edge crossing whenever two
+  strands converged on a shared successor while a third strand sat between them
+  in that order.
+  * Removed the rigid back-sweep strand-index pinning. Crossing minimization may
+    now freely reorder whole strands when that reduces crossings, while each
+    strand still stays straight.
+  * The forward-sweep offset for children of a layer-0 ordering source is kept,
+    but now only as a stable, overridable tie-breaker: the ordering vertex's
+    order is preserved when crossing counts tie, otherwise crossing avoidance
+    wins.
+  * Deterministic multi-start crossing minimization: the layout is computed with
+    several fixed seeds and the arrangement with the fewest crossings is kept.
+    This fixes denser graphs (several convergences and/or parallel edges) that
+    previously rendered with an avoidable, run-dependent crossing count. Graphs
+    that already reach a crossing-free layout keep running only once, so the
+    extra cost applies only where it helps.
+  * The Sugiyama layout now uses a fixed default random seed instead of a
+    time-based one, so the arrangement no longer changes between runs. Callers
+    can still override Rand to inject their own random source.
 
 ➟ Release 1.3.0
 Fixes:
